@@ -43,7 +43,7 @@ Deno.serve(async(req:Request)=>{
     if(action==="crear_enlace"){
       if(charge.estado==="pagado")return json({ok:true,estado:"pagado",url:null});
       if(charge.bold_link&&charge.bold_referencia)return json({ok:true,estado:charge.estado,url:charge.bold_link,payment_link:charge.bold_referencia,ambiente:testMode?"pruebas":"produccion"});
-      const expiry=new Date(`${charge.fecha_vencimiento}T23:59:59-05:00`);expiry.setDate(expiry.getDate()+Number(config.dias_gracia||10));
+      const expiry=new Date(`${charge.fecha_vencimiento}T23:59:59-05:00`);expiry.setDate(expiry.getDate()+Number(config.dias_gracia??0));
       const reference=String(charge.referencia).replace(/[^A-Za-z0-9_-]/g,"-").slice(0,60);
       const payload=await boldRequest("/online/link/v1",identityKey,{method:"POST",body:JSON.stringify({
         amount_type:"CLOSE",
