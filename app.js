@@ -673,9 +673,9 @@ async function renderCallCenter(){
 async function loadCallCenter(){
   if(!callCenterJourneyId)return;
   $("#crmBoard").innerHTML=`<div class="empty" style="grid-column:1/-1">Cargando pacientes…</div>`;
-  const [a,g]=await Promise.all([supabase.from("agendamientos").select("*, pacientes(id,nombre_completo,numero_identificacion,celular_principal), jornadas(id,nombre,fecha_brigada,lugar)").eq("jornada_id",callCenterJourneyId).eq("activo",true).neq("estado","cumplida").order("created_at"),supabase.from("gestiones_call_center").select("*, perfiles:usuario_id(nombre_completo)").order("created_at",{ascending:false})]);
+  const [a,g]=await Promise.all([supabase.rpc("listar_call_center_jornada",{p_jornada:callCenterJourneyId}),supabase.from("gestiones_call_center").select("*, perfiles:usuario_id(nombre_completo)").order("created_at",{ascending:false})]);
   if(a.error||g.error){$("#crmBoard").innerHTML=`<div class="empty" style="grid-column:1/-1">${escapeHTML(errorText(a.error||g.error))}</div>`;return;}
-  appointments=a.data||[];callGestures=(g.data||[]).filter(x=>appointments.some(a=>a.id===x.agendamiento_id));paintCallCenter();
+  appointments=(a.data||[]).map(x=>({id:x.agendamiento_id,paciente_id:x.paciente_id,jornada_id:x.jornada_id,brigada_id:x.brigada_id,numero_volante:x.numero_volante,valor_consulta:x.valor_consulta,abono:x.abono,saldo_pendiente:x.saldo_pendiente,estado:x.estado,observaciones:x.observaciones,created_at:x.created_at,pacientes:{id:x.paciente_id,nombre_completo:x.paciente_nombre,numero_identificacion:x.paciente_identificacion,celular_principal:x.paciente_celular},jornadas:{id:x.jornada_id,nombre:x.jornada_nombre,fecha_brigada:x.jornada_fecha,lugar:x.jornada_lugar}}));callGestures=(g.data||[]).filter(x=>appointments.some(a=>a.id===x.agendamiento_id));paintCallCenter();
 }
 function latestCallGesture(id){return callGestures.find(g=>g.agendamiento_id===id);}
 function crmBucket(a){const latest=latestCallGesture(a.id);if(a.estado==="cancelada"||latest?.resultado==="cancelado")return"cancelados";if(a.estado==="confirmada")return"confirmados";if(latest?.resultado==="no_contesta"||latest?.resultado==="numero_equivocado")return"sin_respuesta";return"registrados";}
